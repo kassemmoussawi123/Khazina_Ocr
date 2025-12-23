@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Khazina · Synthetic Document Generator</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- JSZip for bulk ZIP export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #e0f2fe 0, #eef2ff 30%, #f9fafb 70%, #f3f4f6 100%);
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1280px;
+      padding: 32px 20px 40px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .logo-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 20%, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #eff6ff;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.35);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #6b7280;
+      max-width: 520px;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.06);
+      color: #047857;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 500;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3.3fr) minmax(0, 2.4fr);
+      gap: 24px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      padding: 18px 20px 20px;
+      box-shadow:
+        0 18px 45px rgba(15, 23, 42, 0.12),
+        0 0 0 1px rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(10px);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #6b7280;
+      margin-bottom: 10px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    label {
+      font-size: 13px;
+      color: #374151;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select,
+    button,
+    input[type="number"] {
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    select:focus,
+    input[type="number"]:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+      background: #ffffff;
+    }
+
+    input[type="number"] {
+      width: 80px;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+    }
+
+    button.secondary {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      font-weight: 500;
+      color: #1f2933;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.15);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .canvas-wrapper {
+      border-radius: 14px;
+      background: radial-gradient(circle at top, #eff6ff, #f9fafb);
+      border: 1px solid #e5e7eb;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .canvas-label {
+      position: absolute;
+      top: 10px;
+      left: 16px;
+      font-size: 11px;
+      color: #6b7280;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 4px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .canvas-label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+
+    .meta {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: #f3f4f6;
+      color: #4b5563;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    textarea {
+      width: 100%;
+      height: 360px;
+      resize: vertical;
+      font-size: 11.5px;
+      font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #111827;
+      line-height: 1.4;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 1024px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .page {
+        padding-inline: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="logo-block">
+        <div class="logo-circle">K</div>
+        <div>
+          <h1>Khazina OCR Synthesizer</h1>
+          <div class="subtitle">
+            Generate high-quality synthetic Lebanese IDs, passports, driving licenses, and invoices
+            with precise JSON annotations for PaddleOCR fine-tuning and evaluation.
+          </div>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="badge">Backend: Django + PaddleOCR</span>
+        <span class="badge">Client: Flutter (Camera-only)</span>
+        <span class="badge">Multi-region · Multi-community names</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT -->
+      <section class="card">
+        <div class="card-title">Document generation</div>
+
+        <div class="controls">
+          <label>
+            نوع المستند
+            <select id="docTypeSelect">
+              <option value="lebanese_id">Lebanese ID (front)</option>
+              <option value="passport_mrz">Passport MRZ</option>
+              <option value="driving_license">Driving License</option>
+              <option value="invoice">Invoice</option>
+            </select>
+          </label>
+
+          <button class="primary" id="btnGenerate">Generate</button>
+          <button class="secondary" id="btnDownloadPng" disabled>Download PNG</button>
+          <button class="secondary" id="btnDownloadJson" disabled>Download JSON</button>
+
+          <label>
+            Bulk
+            <input type="number" id="bulkCount" min="1" max="50" value="10" />
+          </label>
+          <button class="secondary" id="btnBulkZip">Export ZIP</button>
+        </div>
+
+        <div class="canvas-wrapper">
+          <div class="canvas-label">
+            <span class="canvas-label-dot"></span>
+            Live preview
+          </div>
+          <canvas id="docCanvas" width="900" height="560"></canvas>
+        </div>
+
+        <div class="meta">
+          <div class="pill-row">
+            <span class="pill">Size: <span id="metaSize">900×560</span></span>
+            <span class="pill">Doc type: <span id="metaType">lebanese_id</span></span>
+          </div>
+          <span class="tag">
+            Synthetic · Training Only · Not a Real Document
+          </span>
+        </div>
+      </section>
+
+      <!-- RIGHT -->
+      <section class="card">
+        <div class="card-title">Annotation output</div>
+        <textarea id="jsonOutput" readonly>{}</textarea>
+        <div class="hint">
+          • <b>doc_type</b>: <code>lebanese_id</code>, <code>passport_mrz</code>, <code>driving_license</code>, or
+          <code>invoice</code><br>
+          • <b>fields</b>: each field has <code>text</code> + <code>bbox [x1, y1, x2, y2]</code><br>
+          • Invoices also include <b>line_items</b> with row-level annotations.<br>
+          Use these directly in your Khazina backend for PaddleOCR fine-tuning.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // =========================
+    // 🔹 MUCH BIGGER LEBANESE DATASETS (names, families, regions)
+    // =========================
+
+    const arabicFirstNames = [
+      // Very common male names
+      "محمد", "أحمد", "علي", "حسين", "حسن", "جعفر", "عباس", "مهدي", "مرتضى", "مصطفى",
+      "خليل", "جواد", "سجاد", "حيدر", "رضا", "عمر", "بلال", "خالد", "رامي", "كريم",
+      "فادي", "جورج", "جوزيف", "جهاد", "سمير", "سامي", "طارق", "نديم", "نادر", "نبيل",
+      "رامي", "جاد", "جهاد", "سليم", "باسل", "رائد", "راغب", "ربيع",
+      // Very common female names
+      "فاطمة", "زهراء", "زينب", "مريم", "سارة", "هبة", "نور", "نورا", "ريما", "رنا",
+      "رولا", "رولا", "رنا", "نادين", "مايا", "ليال", "ليلى", "لارا", "لانا", "جنى",
+      "هند", "هلا", "دعاء", "رهف", "بتول", "بتولة", "ديانا", "جنان", "سحر", "هيا",
+      "رنا", "جودي", "نورا", "جنى", "جنى علي", "سما", "جوان", "سندس"
+    ];
+
+    const arabicLastNames = [
+      // South & Dahye / Shia
+      "موسوي", "حسين", "قاسم", "شمس الدين", "شرف الدين", "حمدان", "درويش", "خليل",
+      "صالح", "سلمان", "مراد", "سيد", "نصار", "ياسين", "زعيتر", "بزي", "إسماعيل",
+      "شمص", "شلهوب", "رعد", "طفيلي", "عبدالله", "زعرور", "سرور", "صفا",
+      // Beirut & coast (mixed)
+      "عيتاني", "حيدر", "خوري", "حداد", "حسامي", "سعد", "سلامة", "رشيد", "رحال",
+      "السيد", "مرتضى", "مشموشي", "عبد النور", "إدريس", "غندور", "الهاشم", "بركات",
+      "علي أحمد", "الحلبي", "زهران", "عيسى", "مخزومي",
+      // Mount Lebanon (Christian / Druze mix)
+      "الخوري", "جبور", "حنا", "بطرس", "جريس", "كرم", "فرحات", "رزق", "فخر الدين",
+      "جنبلاط", "معلوف", "حناوي", "أبو خليل", "أبو جودة", "أبي اللمع", "حنا", "صليبا",
+      "أبو عاصي", "الجميل", "حبيقة",
+      // North, Bekaa, others
+      "كرامي", "فرنجية", "خير", "معوض", "حكيم", "رحمة", "فنيانوس", "الصفدي", "نصار",
+      "صمصوم", "بعلبكي", "زحلاوي", "طرابلسي", "جبيل", "كسرواني", "قضماني"
+    ];
+
+    const arabicPlaces = [
+      // Beirut by areas
+      "بيروت - الحمرا", "بيروت - المزرعة", "بيروت - طريق الجديدة", "بيروت - الأشرفية",
+      "بيروت - الصيفي", "بيروت - الرملة البيضاء", "بيروت - الروشة", "بيروت - المريسة",
+      // Mount Lebanon
+      "جونية - كسروان", "ذوق مصبح - كسروان", "بحمدون - عاليه", "الشوف - بيت الدين",
+      "الشوف - دير القمر", "بعبدا - جبل لبنان", "برج حمود - المتن", "جل الديب - المتن",
+      "سد البوشرية - المتن", "سن الفيل - المتن",
+      // North
+      "طرابلس - الميناء", "طرابلس - باب التبانة", "زغرتا - إهدن", "البترون", "الكورة - أميون",
+      "عكار - حلبا", "عكار - ببنين", "عكار - برقايل",
+      // South
+      "صيدا - المدينة", "صيدا - عبرا", "صور - مركز المدينة", "صور - البازورية",
+      "النبطية - المدينة", "النبطية - عدشيت", "مرجعيون", "حاصبيا", "جزين",
+      // Bekaa
+      "بعلبك - المدينة", "الهرمل", "زحلة - المدينة", "شتورا", "تعنايل", "بر الياس",
+      // Other coastal / mixed
+      "جبيل - مركز المدينة", "جبيل - عمشيت", "جديدة المتن", "أنطلياس", "الدكوانة",
+      "ضبية", "صوفر", "راشيا", "الحدث - بعبدا", "برج البراجنة", "الشياح"
+    ];
+
+    const vendors = [
+      "شركة الأمل للتجارة",
+      "مؤسسة النور للخدمات",
+      "مركز بيروت للتجهيزات",
+      "Lebanon Tech Supplies",
+      "Cedar Market",
+      "شركة الأرز للاستيراد والتصدير",
+      "مؤسسة جبل لبنان للتوزيع",
+      "Beirut Digital Services",
+      "Sidon Office Store",
+      "Tripoli Business Center"
+    ];
+
+    const invoiceItems = [
+      "خدمة صيانة نظام",
+      "استشارة تقنية",
+      "اشتراك شهري في النظام",
+      "رسوم استضافة",
+      "معدات مكتبية",
+      "مواد استهلاكية",
+      "ترخيص برمجي",
+      "خدمة دعم فني",
+      "تركيب أجهزة شبكات",
+      "صيانة طابعات",
+      "أجهزة حاسوب مكتبية",
+      "خدمة تدريب موظفين",
+      "تحليل بيانات شهري",
+      "تصميم موقع إلكتروني"
+    ];
+
+    function randChoice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function randomDOB(startYear = 1960, endYear = 2007) {
+      const year = randInt(startYear, endYear);
+      const month = randInt(1, 12);
+      const day = randInt(1, 28);
+      return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
+    }
+    function randomLebaneseIdNumber() {
+      const length = randChoice([8, 9, 10]);
+      let s = "";
+      for (let i = 0; i < length; i++) s += randInt(0, 9).toString();
+      return s;
+    }
+    function randomPassportNumber() {
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const prefix = letters[randInt(0, letters.length - 1)];
+      return prefix + String(randInt(1000000, 9999999));
+    }
+
+    // =========================
+    // Canvas helpers
+    // =========================
+    const canvas = document.getElementById("docCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function textBBox(x, y, text, align = "left") {
+      const metrics = ctx.measureText(text);
+      const width = metrics.width;
+      const fontSizeMatch = ctx.font.match(/(\d+(?:\.\d+)?)px/);
+      const fontSize = fontSizeMatch ? parseFloat(fontSizeMatch[1]) : 16;
+      const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.8;
+      const descent = metrics.actualBoundingBoxDescent || fontSize * 0.25;
+
+      let x1;
+      if (align === "right") {
+        x1 = x - width;
+      } else if (align === "center") {
+        x1 = x - width / 2;
+      } else {
+        x1 = x;
+      }
+      const y1 = y - ascent;
+      const x2 = x1 + width;
+      const y2 = y + descent;
+      return [Math.round(x1), Math.round(y1), Math.round(x2), Math.round(y2)];
+    }
+
+    function drawFieldRTL(label, value, baseX, y, options = {}) {
+      const labelColor = options.labelColor || "#374151";
+      const valueColor = options.valueColor || "#111827";
+      const labelFont = options.labelFont || "16px sans-serif";
+      const valueFont = options.valueFont || "18px sans-serif";
+      const gap = options.gap || 12;
+
+      ctx.textAlign = "right";
+
+      ctx.font = labelFont;
+      ctx.fillStyle = labelColor;
+      const labelWidth = ctx.measureText(label).width;
+      ctx.fillText(label, baseX, y);
+
+      const valueX = baseX - labelWidth - gap;
+      ctx.font = valueFont;
+      ctx.fillStyle = valueColor;
+      const bbox = textBBox(valueX, y, value, "left");
+      ctx.fillText(value, valueX, y);
+
+      return bbox;
+    }
+
+    // =========================
+    // Renderers (same logic as before, using new datasets)
+    // =========================
+
+    function renderLebaneseId() {
+      const width = canvas.width;
+      const height = canvas.height;
+      clearCanvas();
+
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(0, 0, width, height);
+
+      const cardX = 70, cardY = 60, cardW = width - 140, cardH = height - 140, radius = 24;
+      ctx.beginPath();
+      ctx.moveTo(cardX + radius, cardY);
+      ctx.lineTo(cardX + cardW - radius, cardY);
+      ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + radius);
+      ctx.lineTo(cardX + cardW, cardY + cardH - radius);
+      ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - radius, cardY + cardH);
+      ctx.lineTo(cardX + radius, cardY + cardH);
+      ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - radius);
+      ctx.lineTo(cardX, cardY + radius);
+      ctx.quadraticCurveTo(cardX, cardY, cardX + radius, cardY);
+      ctx.closePath();
+      ctx.fillStyle = "#f9fafb";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#d1d5db";
+      ctx.stroke();
+
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      for (let y = cardY + 40; y < cardY + cardH - 40; y += 14) {
+        ctx.beginPath();
+        ctx.moveTo(cardX + 20, y);
+        ctx.lineTo(cardX + cardW - 20, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "center";
+      ctx.font = "20px sans-serif";
+      ctx.fillText("الجمهورية اللبنانية", cardX + cardW / 2, cardY + 38);
+
+      ctx.font = "16px sans-serif";
+      ctx.fillStyle = "#374151";
+      ctx.fillText("وزارة الداخلية والبلديات", cardX + cardW / 2, cardY + 65);
+
+      ctx.font = "22px sans-serif";
+      ctx.fillStyle = "#111827";
+      ctx.fillText("بطاقة هوية", cardX + cardW / 2, cardY + 100);
+
+      const photoW = 150, photoH = 200;
+      const photoX = cardX + 40, photoY = cardY + 130;
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(photoX, photoY, photoW, photoH);
+      ctx.strokeStyle = "#9ca3af";
+      ctx.strokeRect(photoX, photoY, photoW, photoH);
+      ctx.font = "12px sans-serif";
+      ctx.fillStyle = "#6b7280";
+      ctx.textAlign = "center";
+      ctx.fillText("صورة", photoX + photoW / 2, photoY + photoH / 2);
+
+      const firstName = randChoice(arabicFirstNames);
+      const lastName = randChoice(arabicLastNames);
+      const fatherName = randChoice(arabicFirstNames);
+      const motherName = randChoice(arabicFirstNames);
+      const place = randChoice(arabicPlaces);
+      const dob = randomDOB();
+      const gender = Math.random() < 0.5 ? "ذكر" : "أنثى";
+      const idNumber = randomLebaneseIdNumber();
+
+      const baseRightX = cardX + cardW - 40;
+      let currentY = cardY + 150;
+      const lineGap = 38;
+      const fields = {};
+
+      ctx.textAlign = "right";
+
+      ctx.font = "15px sans-serif";
+      ctx.fillStyle = "#4b5563";
+      ctx.fillText("رقم الهوية", baseRightX, currentY - 24);
+      ctx.font = "20px monospace";
+      ctx.fillStyle = "#111827";
+      fields["id_number"] = {
+        text: idNumber,
+        bbox: textBBox(baseRightX, currentY, idNumber, "right")
+      };
+      ctx.fillText(idNumber, baseRightX, currentY);
+      currentY += lineGap + 10;
+
+      const fullName = `${firstName} ${lastName}`;
+      fields["full_name"] = {
+        text: fullName,
+        bbox: drawFieldRTL("الإسم والشهرة", fullName, baseRightX, currentY, {
+          labelFont: "16px sans-serif",
+          valueFont: "18px sans-serif"
+        })
+      };
+      currentY += lineGap;
+
+      fields["father_name"] = {
+        text: fatherName,
+        bbox: drawFieldRTL("إسم الأب", fatherName, baseRightX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "17px sans-serif"
+        })
+      };
+      currentY += lineGap;
+
+      fields["mother_name"] = {
+        text: motherName,
+        bbox: drawFieldRTL("إسم الأم", motherName, baseRightX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "17px sans-serif"
+        })
+      };
+      currentY += lineGap;
+
+      fields["place_of_registration"] = {
+        text: place,
+        bbox: drawFieldRTL("محل القيد", place, baseRightX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "17px sans-serif"
+        })
+      };
+      currentY += lineGap;
+
+      fields["date_of_birth"] = {
+        text: dob,
+        bbox: drawFieldRTL("تاريخ الولادة", dob, baseRightX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "17px monospace"
+        })
+      };
+      currentY += lineGap;
+
+      fields["gender"] = {
+        text: gender,
+        bbox: drawFieldRTL("الجنس", gender, baseRightX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "17px sans-serif"
+        })
+      };
+
+      ctx.save();
+      ctx.translate(cardX + cardW / 2, cardY + cardH - 40);
+      ctx.rotate(-0.08);
+      ctx.font = "14px sans-serif";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.textAlign = "center";
+      ctx.fillText("SYNTHETIC SAMPLE – KHAZINA OCR TRAINING ONLY", 0, 0);
+      ctx.restore();
+
+      return { doc_type: "lebanese_id", width, height, fields };
+    }
+
+    function renderPassportMRZ() {
+      const width = canvas.width;
+      const height = canvas.height;
+      clearCanvas();
+
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(0, 0, width, height);
+
+      const cardX = 80, cardY = 80, cardW = width - 160, cardH = height - 160;
+      ctx.fillStyle = "#fefefe";
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = "#d1d5db";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+      ctx.fillStyle = "#111827";
+      ctx.font = "20px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("REPUBLIC OF LEBANON", cardX + 24, cardY + 40);
+
+      const lastName = randChoice(arabicLastNames).toUpperCase();
+      const firstName = randChoice(arabicFirstNames).replace(/\s+/g, "").toUpperCase();
+      const passportNumber = randomPassportNumber();
+      const nationality = "LBN";
+      const dob = randomDOB(1960, 2007).replace(/-/g, "").slice(2);
+      const sex = Math.random() < 0.5 ? "M" : "F";
+      const expiry = (randInt(2028, 2035).toString().slice(2)) +
+        String(randInt(1, 12)).padStart(2, "0") +
+        String(randInt(1, 28)).padStart(2, "0");
+
+      const mrzLine1 = `P<LBN${lastName}<<${firstName}<<<<<<<<<<<<<<<<<<<`;
+      const mrzLine2 = `${passportNumber}LBN${dob}${sex}${expiry}<<<<<<<<<<<<<<<<<`;
+
+      const fields = {};
+
+      const mrzX = cardX + 24;
+      const mrzY1 = cardY + cardH - 70;
+      const mrzY2 = mrzY1 + 32;
+
+      ctx.font = "20px 'Courier New', monospace";
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "left";
+
+      fields["mrz_line1"] = { text: mrzLine1, bbox: textBBox(mrzX, mrzY1, mrzLine1, "left") };
+      ctx.fillText(mrzLine1, mrzX, mrzY1);
+
+      fields["mrz_line2"] = { text: mrzLine2, bbox: textBBox(mrzX, mrzY2, mrzLine2, "left") };
+      ctx.fillText(mrzLine2, mrzX, mrzY2);
+
+      ctx.font = "13px sans-serif";
+      ctx.fillStyle = "#374151";
+      const infoX = cardX + cardW - 260;
+      let infoY = cardY + 80;
+      const infoGap = 26;
+
+      function drawInfo(label, key, value) {
+        ctx.textAlign = "left";
+        ctx.font = "12px sans-serif";
+        ctx.fillStyle = "#6b7280";
+        ctx.fillText(label, infoX, infoY - 14);
+        ctx.font = "14px sans-serif";
+        ctx.fillStyle = "#111827";
+        fields[key] = { text: value, bbox: textBBox(infoX, infoY, value, "left") };
+        ctx.fillText(value, infoX, infoY);
+        infoY += infoGap;
+      }
+
+      drawInfo("Surname", "surname", lastName);
+      drawInfo("Given Names", "given_names", firstName);
+      drawInfo("Passport No.", "passport_number", passportNumber);
+      drawInfo("Nationality", "nationality", nationality);
+      drawInfo("Date of Birth (YYMMDD)", "dob", dob);
+      drawInfo("Sex", "sex", sex);
+      drawInfo("Expiry (YYMMDD)", "expiry", expiry);
+
+      ctx.save();
+      ctx.translate(cardX + cardW / 2, cardY + cardH / 2);
+      ctx.rotate(-0.2);
+      ctx.font = "16px sans-serif";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.4)";
+      ctx.textAlign = "center";
+      ctx.fillText("SYNTHETIC PASSPORT SAMPLE – TRAINING ONLY", 0, 0);
+      ctx.restore();
+
+      return { doc_type: "passport_mrz", width, height, fields };
+    }
+
+    function renderDrivingLicense() {
+      const width = canvas.width;
+      const height = canvas.height;
+      clearCanvas();
+
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(0, 0, width, height);
+
+      const cardX = 70, cardY = 80, cardW = width - 140, cardH = height - 180, radius = 24;
+      ctx.beginPath();
+      ctx.moveTo(cardX + radius, cardY);
+      ctx.lineTo(cardX + cardW - radius, cardY);
+      ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + radius);
+      ctx.lineTo(cardX + cardW, cardY + cardH - radius);
+      ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - radius, cardY + cardH);
+      ctx.lineTo(cardX + radius, cardY + cardH);
+      ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - radius);
+      ctx.lineTo(cardX, cardY + radius);
+      ctx.quadraticCurveTo(cardX, cardY, cardX + radius, cardY);
+      ctx.closePath();
+      ctx.fillStyle = "#fefefe";
+      ctx.fill();
+      ctx.strokeStyle = "#d1d5db";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(cardX, cardY, cardW, 40);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("رخصة قيادة · DRIVING LICENSE", cardX + cardW / 2, cardY + 26);
+
+      const photoW = 130, photoH = 160;
+      const photoX = cardX + 40, photoY = cardY + 70;
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillRect(photoX, photoY, photoW, photoH);
+      ctx.strokeStyle = "#9ca3af";
+      ctx.strokeRect(photoX, photoY, photoW, photoH);
+      ctx.font = "12px sans-serif";
+      ctx.fillStyle = "#6b7280";
+      ctx.textAlign = "center";
+      ctx.fillText("PHOTO", photoX + photoW / 2, photoY + photoH / 2);
+
+      const firstName = randChoice(arabicFirstNames);
+      const lastName = randChoice(arabicLastNames);
+      const fullNameAr = `${firstName} ${lastName}`;
+      const fullNameEn = (firstName + " " + lastName).toUpperCase();
+      const dob = randomDOB(1960, 2005);
+      const licenseNumber = "DL-" + randInt(100000, 999999);
+      const issueDate = randomDOB(2015, 2023);
+      const expiryDate = randomDOB(2026, 2033);
+      const category = randChoice(["B", "B1", "A", "A+B"]);
+
+      const baseX = cardX + cardW - 40;
+      let currentY = cardY + 90;
+      const lineGap = 34;
+      const fields = {};
+
+      fields["full_name_ar"] = {
+        text: fullNameAr,
+        bbox: drawFieldRTL("الإسم", fullNameAr, baseX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "17px sans-serif"
+        })
+      };
+      currentY += lineGap;
+
+      ctx.textAlign = "left";
+      ctx.font = "12px sans-serif";
+      ctx.fillStyle = "#6b7280";
+      const enX = cardX + cardW - 260;
+      ctx.fillText("Name (EN)", enX, currentY - 14);
+      ctx.font = "14px sans-serif";
+      ctx.fillStyle = "#111827";
+      fields["full_name_en"] = {
+        text: fullNameEn,
+        bbox: textBBox(enX, currentY, fullNameEn, "left")
+      };
+      ctx.fillText(fullNameEn, enX, currentY);
+      currentY += lineGap;
+
+      fields["license_number"] = {
+        text: licenseNumber,
+        bbox: drawFieldRTL("رقم الرخصة", licenseNumber, baseX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "16px monospace"
+        })
+      };
+      currentY += lineGap;
+
+      fields["date_of_birth"] = {
+        text: dob,
+        bbox: drawFieldRTL("تاريخ الولادة", dob, baseX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "16px monospace"
+        })
+      };
+      currentY += lineGap;
+
+      fields["issue_date"] = {
+        text: issueDate,
+        bbox: drawFieldRTL("تاريخ الإصدار", issueDate, baseX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "16px monospace"
+        })
+      };
+      currentY += lineGap;
+
+      fields["expiry_date"] = {
+        text: expiryDate,
+        bbox: drawFieldRTL("تاريخ الإنتهاء", expiryDate, baseX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "16px monospace"
+        })
+      };
+      currentY += lineGap;
+
+      fields["category"] = {
+        text: category,
+        bbox: drawFieldRTL("الفئة", category, baseX, currentY, {
+          labelFont: "15px sans-serif",
+          valueFont: "16px sans-serif"
+        })
+      };
+
+      ctx.save();
+      ctx.translate(cardX + cardW / 2, cardY + cardH / 2);
+      ctx.rotate(-0.18);
+      ctx.font = "14px sans-serif";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.5)";
+      ctx.textAlign = "center";
+      ctx.fillText("SYNTHETIC DRIVING LICENSE – TRAINING ONLY", 0, 0);
+      ctx.restore();
+
+      return { doc_type: "driving_license", width, height, fields };
+    }
+
+    function renderInvoice() {
+      const width = canvas.width;
+      const height = canvas.height;
+      clearCanvas();
+
+      ctx.fillStyle = "#f3f4f6";
+      ctx.fillRect(0, 0, width, height);
+
+      const cardX = 60, cardY = 40, cardW = width - 120, cardH = height - 80;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+      const fields = {};
+
+      ctx.textAlign = "left";
+      ctx.font = "22px sans-serif";
+      ctx.fillStyle = "#111827";
+      ctx.fillText("فاتورة · INVOICE", cardX + 24, cardY + 40);
+
+      const vendor = randChoice(vendors);
+      ctx.font = "14px sans-serif";
+      ctx.fillStyle = "#374151";
+      fields["vendor_name"] = { text: vendor, bbox: textBBox(cardX + 24, cardY + 70, vendor, "left") };
+      ctx.fillText(vendor, cardX + 24, cardY + 70);
+
+      const address = "بيروت، لبنان";
+      ctx.font = "12px sans-serif";
+      ctx.fillStyle = "#6b7280";
+      ctx.fillText(address, cardX + 24, cardY + 90);
+
+      const invoiceNumber = "INV-" + randInt(10000, 99999);
+      const invDate = randomDOB(2022, 2025);
+      const metaX = cardX + cardW - 260;
+      let metaY = cardY + 60;
+
+      function drawMeta(label, key, value) {
+        ctx.font = "12px sans-serif";
+        ctx.fillStyle = "#6b7280";
+        ctx.textAlign = "left";
+        ctx.fillText(label, metaX, metaY - 14);
+        ctx.font = "14px sans-serif";
+        ctx.fillStyle = "#111827";
+        fields[key] = { text: value, bbox: textBBox(metaX, metaY, value, "left") };
+        ctx.fillText(value, metaX, metaY);
+        metaY += 26;
+      }
+
+      drawMeta("Invoice No.", "invoice_number", invoiceNumber);
+      drawMeta("Date", "invoice_date", invDate);
+
+      const tableX = cardX + 24;
+      let tableY = cardY + 140;
+      const tableW = cardW - 48;
+      const rowH = 32;
+
+      ctx.fillStyle = "#f3f4f6";
+      ctx.fillRect(tableX, tableY, tableW, rowH);
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.strokeRect(tableX, tableY, tableW, rowH);
+
+      const colDescW = tableW * 0.46;
+      const colQtyW = tableW * 0.14;
+      const colUnitW = tableW * 0.18;
+      const colAmtW = tableW * 0.22;
+
+      let colX = tableX;
+      ctx.font = "13px sans-serif";
+      ctx.fillStyle = "#374151";
+      ctx.textAlign = "left";
+      ctx.fillText("الوصف / Description", colX + 6, tableY + 21);
+      colX += colDescW;
+      ctx.fillText("الكمية / Qty", colX + 6, tableY + 21);
+      colX += colQtyW;
+      ctx.fillText("سعر الوحدة / Unit", colX + 6, tableY + 21);
+      colX += colUnitW;
+      ctx.fillText("المبلغ / Amount", colX + 6, tableY + 21);
+
+      let currentY = tableY + rowH;
+      const numItems = randInt(3, 5);
+      const line_items = [];
+      let subtotal = 0;
+
+      for (let i = 0; i < numItems; i++) {
+        const desc = randChoice(invoiceItems);
+        const qty = randInt(1, 5);
+        const unitPrice = randInt(20, 200) * 1000;
+        const amount = qty * unitPrice;
+
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.strokeRect(tableX, currentY, tableW, rowH);
+
+        let cx = tableX + 6;
+        ctx.font = "13px sans-serif";
+        ctx.fillStyle = "#111827";
+        ctx.textAlign = "left";
+
+        const descBbox = textBBox(cx, currentY + 22, desc, "left");
+        ctx.fillText(desc, cx, currentY + 22);
+
+        cx = tableX + colDescW + 6;
+        const qtyText = qty.toString();
+        const qtyBbox = textBBox(cx, currentY + 22, qtyText, "left");
+        ctx.fillText(qtyText, cx, currentY + 22);
+
+        cx = tableX + colDescW + colQtyW + 6;
+        const unitText = unitPrice.toString();
+        const unitBbox = textBBox(cx, currentY + 22, unitText, "left");
+        ctx.fillText(unitText, cx, currentY + 22);
+
+        cx = tableX + colDescW + colQtyW + colUnitW + 6;
+        const amtText = amount.toString();
+        const amtBbox = textBBox(cx, currentY + 22, amtText, "left");
+        ctx.fillText(amtText, cx, currentY + 22);
+
+        line_items.push({
+          description: { text: desc, bbox: descBbox },
+          quantity: { text: qtyText, bbox: qtyBbox },
+          unit_price: { text: unitText, bbox: unitBbox },
+          amount: { text: amtText, bbox: amtBbox }
+        });
+
+        subtotal += amount;
+        currentY += rowH;
+      }
+
+      currentY += 20;
+      const totalXLabel = tableX + tableW - 180;
+      const totalXValue = tableX + tableW - 20;
+
+      function drawTotal(label, key, value) {
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#6b7280";
+        ctx.fillText(label, totalXLabel, currentY);
+        ctx.fillStyle = "#111827";
+        const v = value.toString();
+        fields[key] = { text: v, bbox: textBBox(totalXValue, currentY, v, "right") };
+        ctx.fillText(v, totalXValue, currentY);
+        currentY += 24;
+      }
+
+      const vatRate = 0.11;
+      const vat = Math.round(subtotal * vatRate);
+      const total = subtotal + vat;
+
+      drawTotal("المجموع / Subtotal", "subtotal", subtotal);
+      drawTotal("الضريبة / VAT", "vat", vat);
+      drawTotal("الإجمالي / Total", "total", total);
+
+      ctx.save();
+      ctx.translate(cardX + cardW / 2, cardY + cardH - 20);
+      ctx.rotate(-0.05);
+      ctx.font = "14px sans-serif";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.textAlign = "center";
+      ctx.fillText("SYNTHETIC INVOICE – KHAZINA OCR TRAINING ONLY", 0, 0);
+      ctx.restore();
+
+      return { doc_type: "invoice", width, height, fields, line_items };
+    }
+
+    // =========================
+    // UI wiring
+    // =========================
+    const btnGenerate = document.getElementById("btnGenerate");
+    const btnDownloadPng = document.getElementById("btnDownloadPng");
+    const btnDownloadJson = document.getElementById("btnDownloadJson");
+    const btnBulkZip = document.getElementById("btnBulkZip");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const metaSize = document.getElementById("metaSize");
+    const metaType = document.getElementById("metaType");
+    const docTypeSelect = document.getElementById("docTypeSelect");
+    const bulkCountInput = document.getElementById("bulkCount");
+
+    let lastAnnotation = null;
+
+    function generateCurrentDoc() {
+      const type = docTypeSelect.value;
+      let annotation;
+
+      if (type === "lebanese_id") {
+        annotation = renderLebaneseId();
+      } else if (type === "passport_mrz") {
+        annotation = renderPassportMRZ();
+      } else if (type === "driving_license") {
+        annotation = renderDrivingLicense();
+      } else if (type === "invoice") {
+        annotation = renderInvoice();
+      } else {
+        annotation = renderLebaneseId();
+      }
+
+      lastAnnotation = annotation;
+      jsonOutput.value = JSON.stringify(annotation, null, 2);
+      metaSize.textContent = `${annotation.width}×${annotation.height}`;
+      metaType.textContent = annotation.doc_type;
+      btnDownloadPng.disabled = false;
+      btnDownloadJson.disabled = false;
+    }
+
+    function dataURLToBlob(dataURL) {
+      const parts = dataURL.split(",");
+      const byteString = atob(parts[1]);
+      const mimeString = parts[0].match(/:(.*?);/)[1];
+      const ab = new ArrayBuffer(byteString.length);
+      const ia = new Uint8Array(ab);
+      for (let i = 0; i < byteString.length; i++) {
+        ia[i] = byteString.charCodeAt(i);
+      }
+      return new Blob([ab], { type: mimeString });
+    }
+
+    btnGenerate.addEventListener("click", generateCurrentDoc);
+
+    btnDownloadPng.addEventListener("click", () => {
+      if (!lastAnnotation) return;
+      const link = document.createElement("a");
+      link.download = `${lastAnnotation.doc_type}_${Date.now()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    btnDownloadJson.addEventListener("click", () => {
+      if (!lastAnnotation) return;
+      const blob = new Blob([JSON.stringify(lastAnnotation, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.download = `${lastAnnotation.doc_type}_${Date.now()}.json`;
+      link.href = url;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnBulkZip.addEventListener("click", async () => {
+      const count = Math.min(Math.max(parseInt(bulkCountInput.value || "1", 10), 1), 50);
+      const type = docTypeSelect.value;
+      const zip = new JSZip();
+
+      btnBulkZip.disabled = true;
+      btnBulkZip.textContent = `Exporting ${count}…`;
+
+      for (let i = 0; i < count; i++) {
+        let annotation;
+        if (type === "lebanese_id") annotation = renderLebaneseId();
+        else if (type === "passport_mrz") annotation = renderPassportMRZ();
+        else if (type === "driving_license") annotation = renderDrivingLicense();
+        else if (type === "invoice") annotation = renderInvoice();
+        else annotation = renderLebaneseId();
+
+        const pngDataUrl = canvas.toDataURL("image/png");
+        const pngBlob = dataURLToBlob(pngDataUrl);
+        const baseName = `${annotation.doc_type}_${i.toString().padStart(3, "0")}`;
+
+        zip.file(`${baseName}.png`, pngBlob);
+        zip.file(`${baseName}.json`, JSON.stringify(annotation, null, 2));
+      }
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `khazina_${type}_dataset_${Date.now()}.zip`;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      btnBulkZip.disabled = false;
+      btnBulkZip.textContent = "Export ZIP";
+    });
+
+    // First render
+    generateCurrentDoc();
+  </script>
+</body>
+
+</html>
